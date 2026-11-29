@@ -1,12 +1,19 @@
 package com.quickcommerce.order.client;
 
+import com.quickcommerce.order.dto.requestDto.ReserveRequest;
 import com.quickcommerce.order.dto.responsetDto.ProductInfo;
+import com.quickcommerce.order.dto.responsetDto.ReservationInfo;
+import com.quickcommerce.order.dto.responsetDto.ReserveLine;
+import com.quickcommerce.order.exception.InsufficientStockException;
 import com.quickcommerce.order.exception.InventoryUnavailableException;
 import com.quickcommerce.order.exception.ProductNotFoundException;
+import com.quickcommerce.order.model.OrderItem;
 import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
 
 @Component
 @Slf4j
@@ -22,6 +29,37 @@ public class InventoryGateway {
             throw new ProductNotFoundException();
         } catch (FeignException e) {
             log.error("Inventory call failed: status={}", e.status());
+            throw new InventoryUnavailableException();
+        }
+    }
+
+    public ReservationInfo reserve(String orderId, List<OrderItem> items) {
+        List<ReserveLine> lines = items.stream()
+                .map(item -> new ReserveLine(item.getProductId(), item.getQuantity()))
+                .toList();
+        try {
+            return client.reserve(new ReserveRequest(orderId, lines));
+        } catch (FeignException.Conflict e) {
+            if (e.contentUTF8().contains("Not enough stock")) {
+                throw new InsufficientStockException();
+            }
+            log.error("Inventory refused the reservation: status={}", e.status());
+            throw new InventoryUnavailableException();
+        } catch (FeignException.NotFound e) {
+            throw new ProductNotFoundException();
+        } catch (FeignException e) {
+            log.error("Inventory reserve call failed: status={}", e.status());
+            throw new InventoryUnavailableException();
+        }
+    }
+
+    public void release(String orderId) {
+        try {
+            client.release(orderId);
+        } catch (FeignException.NotFound e) {
+            log.info("No reservation to release for order {}", orderId);
+        } catch (FeignException e) {
+            log.error("Inventory release call failed: status={}", e.status());
             throw new InventoryUnavailableException();
         }
     }
