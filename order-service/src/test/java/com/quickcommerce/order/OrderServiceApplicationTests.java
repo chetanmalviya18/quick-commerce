@@ -17,7 +17,10 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
         "app.cart.max-quantity-per-item=20",
         "app.cart.max-items=50",
         "app.service-account.email=order-service@internal.local",
-        "app.service-account.password=service123"
+        "app.service-account.password=service123",
+        "app.order.delivery-fee-paise=2500",
+        "app.order.sweep-interval-ms=3600000",
+        "app.order.stale-created-minutes=2"
 })
 class OrderServiceApplicationTests {
 
