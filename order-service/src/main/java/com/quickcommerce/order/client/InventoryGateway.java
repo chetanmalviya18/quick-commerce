@@ -28,7 +28,7 @@ public class InventoryGateway {
             log.info("Product not found");
             throw new ProductNotFoundException();
         } catch (FeignException e) {
-            log.error("Inventory call failed: status={}", e.status());
+            log.error("Inventory call failed: status={}, message={}", e.status(), e.getMessage(), e);
             throw new InventoryUnavailableException();
         }
     }
@@ -48,7 +48,7 @@ public class InventoryGateway {
         } catch (FeignException.NotFound e) {
             throw new ProductNotFoundException();
         } catch (FeignException e) {
-            log.error("Inventory reserve call failed: status={}", e.status());
+            log.error("Inventory reserve call failed: status={}, message={}", e.status(), e.getMessage(), e);
             throw new InventoryUnavailableException();
         }
     }
