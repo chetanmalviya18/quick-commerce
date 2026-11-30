@@ -15,5 +15,21 @@ services:
     image: redis:8-alpine
     ports:
       - "6379:6379"
+  qucik-commerce-kafka:
+    image: apache/kafka:4.4.0
+    container_name: qucik-commerce-kafka
+    ports:
+      - "9092:9092"
+#    environment:
+#      # Fixes listener advertisement for host Spring Boot apps
+#      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+#
+#      # Single-broker development overrides
+#      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+#      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+#      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+#    volumes:
+#      - kafka-data:/var/lib/kafka/data
 volumes:
-  mysql-data:
+#  mysql-data:
+  kafka-data:
