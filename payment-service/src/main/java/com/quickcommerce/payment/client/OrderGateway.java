@@ -1,6 +1,6 @@
 package com.quickcommerce.payment.client;
 
-import com.quickcommerce.payment.dto.OrderInfo;
+import com.quickcommerce.payment.dto.responseDto.OrderInfo;
 import com.quickcommerce.payment.exception.OrderNotFoundException;
 import com.quickcommerce.payment.exception.OrderServiceUnavailableException;
 import feign.FeignException;

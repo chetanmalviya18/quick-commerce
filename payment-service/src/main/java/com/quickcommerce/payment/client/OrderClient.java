@@ -1,6 +1,6 @@
 package com.quickcommerce.payment.client;
 
-import com.quickcommerce.payment.dto.OrderInfo;
+import com.quickcommerce.payment.dto.responseDto.OrderInfo;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
