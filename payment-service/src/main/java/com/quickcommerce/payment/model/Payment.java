@@ -19,9 +19,11 @@ public class Payment {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @JdbcTypeCode(SqlTypes.CHAR)
     @Column(name = "public_id", nullable = false, unique = true, length = 36)
     private String publicId;
 
+    @JdbcTypeCode(SqlTypes.CHAR)
     @Column(name = "order_id", nullable = false, unique = true, length = 36)
     private String orderId;
 
@@ -31,6 +33,7 @@ public class Payment {
     @Column(name = "amount_paise", nullable = false)
     private long amountPaise;
 
+    @JdbcTypeCode(SqlTypes.CHAR)
     @Column(nullable = false, length = 3)
     private String currency;
 
