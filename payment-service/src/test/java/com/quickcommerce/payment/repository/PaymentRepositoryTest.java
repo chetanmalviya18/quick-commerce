@@ -50,4 +50,24 @@ class PaymentRepositoryTest {
         assertThrows(DataIntegrityViolationException.class,
                 () -> payments.saveAndFlush(payment("order-2", "order_AAA")));
     }
+
+    @Test
+    void capturedFailedAndRefundedStatesAreStored() {
+        Payment saved = payments.save(payment("order-1", "order_AAA"));
+
+        saved.recordFailure("Card declined", now);
+        payments.saveAndFlush(saved);
+        assertEquals("Card declined", payments.findByOrderId("order-1").orElseThrow().getLastFailureReason());
+
+        saved.markCaptured("pay_1", now);
+        payments.saveAndFlush(saved);
+        Payment captured = payments.findByOrderId("order-1").orElseThrow();
+        assertEquals(PaymentStatus.CAPTURED, captured.getStatus());
+        assertEquals("pay_1", captured.getRazorpayPaymentId());
+        assertNull(captured.getLastFailureReason());
+
+        saved.markRefunded("rfnd_1", now);
+        payments.saveAndFlush(saved);
+        assertEquals(PaymentStatus.REFUNDED, payments.findByOrderId("order-1").orElseThrow().getStatus());
+    }
 }

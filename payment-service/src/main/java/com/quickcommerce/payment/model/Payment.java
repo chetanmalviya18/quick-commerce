@@ -72,4 +72,22 @@ public class Payment {
         this.createdAt = now;
         this.updatedAt = now;
     }
+
+    public void markCaptured(String razorpayPaymentId, Instant now) {
+        this.status = PaymentStatus.CAPTURED;
+        this.razorpayPaymentId = razorpayPaymentId;
+        this.lastFailureReason = null;
+        this.updatedAt = now;
+    }
+
+    public void recordFailure(String reason, Instant now) {
+        this.lastFailureReason = reason;
+        this.updatedAt = now;
+    }
+
+    public void markRefunded(String razorpayRefundId, Instant now) {
+        this.status = PaymentStatus.REFUNDED;
+        this.razorpayRefundId = razorpayRefundId;
+        this.updatedAt = now;
+    }
 }
