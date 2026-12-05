@@ -5,6 +5,7 @@ import com.quickcommerce.payment.exception.PaymentProviderException;
 import com.razorpay.Order;
 import com.razorpay.RazorpayClient;
 import com.razorpay.RazorpayException;
+import com.razorpay.Refund;
 import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
 import org.springframework.stereotype.Component;
@@ -31,6 +32,34 @@ public class RazorpayGateway {
             log.error("Razorpay order creation failed: {}", e.getMessage());
             throw new PaymentProviderException();
         }
+    }
+
+    /** Refunds the full amount of a captured payment and returns Razorpay's refund ID. */
+    public String refund(String razorpayPaymentId, long amountPaise, String receipt) {
+        try {
+            Refund refund = client.payments.refund(razorpayPaymentId, buildRefundRequest(amountPaise, receipt));
+            return refundIdFrom(refund.toJson());
+        } catch (RazorpayException e) {
+            log.error("Razorpay refund failed: {}", e.getMessage());
+            throw new PaymentProviderException();
+        }
+    }
+
+    static JSONObject buildRefundRequest(long amountPaise, String receipt) {
+        JSONObject request = new JSONObject();
+        request.put("amount", amountPaise);
+        request.put("speed", "normal");
+        request.put("receipt", receipt);
+        return request;
+    }
+
+    static String refundIdFrom(JSONObject refund) {
+        String id = refund.optString("id", "");
+        if (id.isBlank()) {
+            log.error("Razorpay refund answer had no id");
+            throw new PaymentProviderException();
+        }
+        return id;
     }
 
     static JSONObject buildOrderRequest(long amountPaise, String receipt, String orderId) {

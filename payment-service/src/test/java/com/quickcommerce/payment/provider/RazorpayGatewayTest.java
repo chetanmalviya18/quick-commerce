@@ -35,4 +35,24 @@ class RazorpayGatewayTest {
     void anAnswerWithoutAnIdBecomesAProviderException() {
         assertThrows(PaymentProviderException.class, () -> RazorpayGateway.orderIdFrom(new JSONObject("{}")));
     }
+
+    @Test
+    void theRefundRequestCarriesTheAmountInPaiseAndTheReceipt() {
+        JSONObject request = RazorpayGateway.buildRefundRequest(15500, "refund-1");
+
+        assertEquals(15500L, request.getLong("amount"));
+        assertEquals("normal", request.getString("speed"));
+        assertEquals("refund-1", request.getString("receipt"));
+    }
+
+    @Test
+    void theRefundIdIsReadFromRazorpaysAnswer() {
+        JSONObject answer = new JSONObject("{\"id\":\"rfnd_ABC123\",\"status\":\"processed\"}");
+        assertEquals("rfnd_ABC123", RazorpayGateway.refundIdFrom(answer));
+    }
+
+    @Test
+    void anAnswerWithoutARefundIdBecomesAProviderException() {
+        assertThrows(PaymentProviderException.class, () -> RazorpayGateway.refundIdFrom(new JSONObject("{}")));
+    }
 }
