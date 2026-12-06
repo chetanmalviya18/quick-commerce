@@ -46,15 +46,21 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage(), request);
     }
 
-    @ExceptionHandler({IllegalArgumentException.class, MissingRequestHeaderException.class})
+    @ExceptionHandler({IllegalArgumentException.class, MissingRequestHeaderException.class, InvalidWebhookException.class})
     public ResponseEntity<ErrorResponse> handleBadRequest(
             Exception ex, HttpServletRequest request) {
         return buildResponse(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
     }
 
-    @ExceptionHandler(OrderNotPayableException.class)
+    @ExceptionHandler(InvalidSignatureException.class)
+    public ResponseEntity<ErrorResponse> handleUnauthorized(
+            InvalidSignatureException ex, HttpServletRequest request) {
+        return buildResponse(HttpStatus.UNAUTHORIZED, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler({OrderNotPayableException.class, PaymentNotRefundableException.class})
     public ResponseEntity<ErrorResponse> handleConflict(
-            OrderNotPayableException ex, HttpServletRequest request) {
+            RuntimeException ex, HttpServletRequest request) {
         return buildResponse(HttpStatus.CONFLICT, ex.getMessage(), request);
     }
 
