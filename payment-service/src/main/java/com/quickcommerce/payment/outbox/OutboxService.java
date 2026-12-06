@@ -9,6 +9,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 
+/**
+ * Saves outgoing Kafka events into the local outbox_events table instead of sending directly to Kafka.
+ * This ensures payment updates and events succeed or roll back together in one database transaction.
+ */
 @Service
 @RequiredArgsConstructor
 public class OutboxService {

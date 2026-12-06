@@ -12,6 +12,9 @@ import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 
+/**
+ * Stores every Razorpay X-Razorpay-Event-Id we have already handled so duplicate webhook retries are ignored.
+ */
 @Entity
 @Table(name = "processed_webhook_events")
 @Getter

@@ -16,6 +16,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.io.IOException;
 import java.time.Clock;
 
+/**
+ * Handles incoming background webhooks directly from Razorpay's servers.
+ * Acts as the backup safety net when a customer closes the browser before the app confirms payment.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -28,24 +32,29 @@ public class WebhookService {
 
     @Transactional
     public WebhookOutcome handle(byte[] body, String signature, String eventId) {
+        // 1. Refuse anything whose HMAC signature does not match our webhook secret (no JWT on this route).
         if(!signatureVerifier.isValidWebhookSignature(body, signature)) {
             log.warn("Webhook refused: invalid signature");
             throw new InvalidSignatureException();
         }
+        // 2. Razorpay must send a unique event ID header so we can detect repeats.
         if (eventId == null || eventId.isBlank()) {
             throw new InvalidWebhookException();
         }
+        // 3. If we already processed this event ID before, ignore it and return 200 OK so Razorpay stops retrying.
         if (processedWebhookEventRepository.existsById(eventId)) {
             log.info("Duplicate webhook event {} acknowledged", eventId);
             return WebhookOutcome.DUPLICATE;
         }
 
+        // 4. Parse the JSON and handle payment.captured / payment.failed (other event types are safely ignored).
         JsonNode event = parse(body);
         WebhookOutcome outcome = switch (event.path("event").asText("")) {
             case "payment.captured" -> capture(event);
             case "payment.failed" -> fail(event);
             default -> WebhookOutcome.IGNORED;
         };
+        // 5. Remember this event ID in the same transaction so retries never process it a second time.
         processedWebhookEventRepository.save(new ProcessedWebhookEvent(eventId, clock.instant()));
         return outcome;
     }

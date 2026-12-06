@@ -20,6 +20,10 @@ import java.time.Clock;
 import java.util.Optional;
 import java.util.Set;
 
+/**
+ * Handles creating and reading payments.
+ * Guarantees at most one payment (and one Razorpay order) per orderId.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -33,12 +37,15 @@ public class PaymentService {
     private final Clock clock;
 
     public PaymentResult create(String orderId, long userId) {
+        // 1. Ask order-service for the order using the customer's token (checks ownership, status, and trusted price).
         OrderInfo order = orders.getOrder(orderId);
         boolean payableNow = PAYABLE_ORDER_STATES.contains(order.status());
 
+        // 2. If a payment already exists for this order, return it instead of creating a duplicate.
         Optional<Payment> existing = payments.findByOrderId(orderId);
         if(existing.isPresent()) {
             Payment payment = existing.get();
+            // Do not hand out an unpaid CREATED payment if the order was already cancelled or timed out.
             if(payment.getStatus() == PaymentStatus.CREATED && !payableNow) {
                 throw new OrderNotPayableException();
             }
@@ -48,8 +55,10 @@ public class PaymentService {
             throw new OrderNotPayableException();
         }
 
+        // 3. Create the Razorpay order using the server's trusted amount (never an amount from the client).
         String razorpayOrderId = razorpay.createOrder(order.totalPaise(), receipt(orderId), orderId);
         try {
+            // 4. Save immediately so MySQL's unique constraint catches two simultaneous clicks on the same order.
             Payment saved = payments.saveAndFlush(
                     new Payment(orderId, userId, order.totalPaise(), razorpayOrderId, clock.instant()));
             log.info("Payment created: order id={}, razorpay order={}", orderId, razorpayOrderId);
@@ -62,6 +71,7 @@ public class PaymentService {
         }
     }
 
+    /** Returns the payment if the caller is an admin or the customer who created it (otherwise 404). */
     public PaymentResponse getForOrder(String orderId, long userId, boolean admin) {
         Payment payment = payments.findByOrderId(orderId)
                 .filter(p -> admin || p.getUserId() == userId)

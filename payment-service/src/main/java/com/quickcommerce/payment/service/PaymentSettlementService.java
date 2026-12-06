@@ -19,6 +19,11 @@ import java.time.Clock;
 import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * Shared engine that marks payments as paid (CAPTURED) or records failed attempts.
+ * Both PaymentVerificationService (app) and WebhookService (Razorpay) call this so updates
+ * and Kafka outbox events happen safely in one place without sending duplicate events.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -40,14 +45,17 @@ public class PaymentSettlementService {
         }
 
         Payment payment = found.get();
+        // If already CAPTURED (or REFUNDED), ignore this second confirmation so we only emit one Kafka event.
         if (payment.getStatus() != PaymentStatus.CREATED) {
             return SettlementResult.ALREADY_DONE;
         }
+        // Safety check for webhooks: never confirm if Razorpay reports a different amount than we saved.
         if(amountPaise != null && amountPaise != payment.getAmountPaise()) {
             log.error("Amount mismatch for order {}: expected {}, Razorpay reported {}",
                     payment.getOrderId(), payment.getAmountPaise(), amountPaise);
             return SettlementResult.AMOUNT_MISMATCH;
         }
+        // Save payment status and outbox event in the same database transaction.
         payment.markCaptured(razorpayPaymentId, clock.instant());
         paymentRepository.save(payment);
         outboxService.enqueue(KafkaTopics.PAYMENT_CONFIRMED, payment.getOrderId(), json(
@@ -60,6 +68,7 @@ public class PaymentSettlementService {
         return SettlementResult.CAPTURED;
     }
 
+    /** Records why a payment attempt failed and queues a payment-failed event, leaving the payment open for retries. */
     @Transactional
     public SettlementResult recordFailure(String razorpayOrderId, String razorpayPaymentId, String reason) {
         Optional<Payment> found = paymentRepository.findByRazorpayOrderId(razorpayOrderId);
@@ -68,6 +77,7 @@ public class PaymentSettlementService {
             return SettlementResult.UNKNOWN_PAYMENT;
         }
         Payment payment = found.get();
+        // Do not record a late failure if the customer already succeeded earlier.
         if (payment.getStatus() != PaymentStatus.CREATED) {
             return SettlementResult.ALREADY_DONE;
         }

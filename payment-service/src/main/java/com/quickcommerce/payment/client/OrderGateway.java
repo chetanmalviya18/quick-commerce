@@ -8,6 +8,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+/**
+ * Talks to order-service (via Feign) and turns HTTP/network errors into clean service exceptions.
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor

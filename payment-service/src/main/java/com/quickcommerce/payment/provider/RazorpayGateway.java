@@ -10,6 +10,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.json.JSONObject;
 import org.springframework.stereotype.Component;
 
+/**
+ * Isolates all Razorpay Java SDK code in one place so the rest of the service stays clean and easy to mock in tests.
+ */
 @Slf4j
 @Component
 public class RazorpayGateway {
