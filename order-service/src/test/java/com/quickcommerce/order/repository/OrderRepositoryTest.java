@@ -86,4 +86,15 @@ class OrderRepositoryTest {
         assertEquals(1, stuck.size());
         assertEquals("stale", stuck.get(0).getIdempotencyKey());
     }
+
+    @Test
+    void aPaidOrderIsNotPickedUpByTheTimeoutQuery() {
+        Order paid = order(5L, "paid", now.minus(20, ChronoUnit.MINUTES));
+        paid.markStockReserved(now.minus(5, ChronoUnit.MINUTES), now);
+        paid.markPaid(now);
+        orders.save(paid);
+
+        assertEquals(OrderStatus.PAID, orders.findByPublicId(paid.getPublicId()).orElseThrow().getStatus());
+        assertTrue(orders.findTop100ByStatusAndReservedUntilBefore(OrderStatus.STOCK_RESERVED, now).isEmpty());
+    }
 }

@@ -113,4 +113,9 @@ public class Order {
         this.cancelReason = reason;
         this.updatedAt = now;
     }
+
+    public void markPaid(Instant now) {
+        this.status = OrderStatus.PAID;
+        this.updatedAt = now;
+    }
 }
