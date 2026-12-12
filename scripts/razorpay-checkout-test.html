@@ -1,0 +1,32 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Razorpay test checkout</title></head>
+<body>
+  <h3>Razorpay test checkout</h3>
+  <p>Key ID: <input id="keyId" size="40"></p>
+  <p>Razorpay order ID: <input id="orderId" size="40"></p>
+  <p>Amount in paise: <input id="amount" size="12"></p>
+  <button id="pay">Pay</button>
+  <pre id="result"></pre>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <script>
+    document.getElementById('pay').onclick = function () {
+      var options = {
+        key: document.getElementById('keyId').value,
+        order_id: document.getElementById('orderId').value,
+        amount: document.getElementById('amount').value,
+        currency: 'INR',
+        name: 'Quick Commerce (test)',
+        handler: function (response) {
+          document.getElementById('result').textContent = JSON.stringify(response, null, 2);
+        }
+      };
+      var checkout = new Razorpay(options);
+      checkout.on('payment.failed', function (response) {
+        document.getElementById('result').textContent = 'FAILED: ' + JSON.stringify(response.error, null, 2);
+      });
+      checkout.open();
+    };
+  </script>
+</body>
+</html>
