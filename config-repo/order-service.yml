@@ -5,6 +5,17 @@ spring:
     url: ${DB_URL:jdbc:mysql://localhost:3306/quickcommerce_order_db}
     username: ${DB_USERNAME:root}
     password: "${DB_PASSWORD:0000}"
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: order-service
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
   jpa:
     open-in-view: false
     hibernate:

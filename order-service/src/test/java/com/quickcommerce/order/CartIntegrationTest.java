@@ -35,6 +35,7 @@ import org.springframework.test.web.servlet.MockMvc;
         "spring.datasource.username=sa",
         "spring.datasource.password=",
         "spring.flyway.enabled=false",
+        "spring.kafka.listener.auto-startup=false",
         "app.service-account.email=svc@internal.local",
         "app.service-account.password=secret",
         "app.cart.max-quantity-per-item=20",
