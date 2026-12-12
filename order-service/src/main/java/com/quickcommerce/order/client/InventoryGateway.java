@@ -7,6 +7,7 @@ import com.quickcommerce.order.dto.responsetDto.ReserveLine;
 import com.quickcommerce.order.exception.InsufficientStockException;
 import com.quickcommerce.order.exception.InventoryUnavailableException;
 import com.quickcommerce.order.exception.ProductNotFoundException;
+import com.quickcommerce.order.exception.StockNoLongerHeldException;
 import com.quickcommerce.order.model.OrderItem;
 import feign.FeignException;
 import lombok.RequiredArgsConstructor;
@@ -60,6 +61,19 @@ public class InventoryGateway {
             log.info("No reservation to release for order {}", orderId);
         } catch (FeignException e) {
             log.error("Inventory release call failed: status={}", e.status());
+            throw new InventoryUnavailableException();
+        }
+    }
+
+    /** Makes the stock reduction permanent. Safe to repeat. */
+    public void confirm(String orderId) {
+        try {
+            client.confirm(orderId);
+        } catch (FeignException.NotFound | FeignException.Conflict e) {
+            log.warn("Inventory no longer holds stock for order {}: status={}", orderId, e.status());
+            throw new StockNoLongerHeldException();
+        } catch (FeignException e) {
+            log.error("Inventory confirm call failed: status={}", e.status());
             throw new InventoryUnavailableException();
         }
     }

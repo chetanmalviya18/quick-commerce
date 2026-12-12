@@ -20,4 +20,7 @@ public interface InventoryClient {
 
     @PostMapping("/api/v1/reservations/{orderId}/release")
     ReservationInfo release(@PathVariable("orderId") String orderId);
+
+    @PostMapping("/api/v1/reservations/{orderId}/confirm")
+    ReservationInfo confirm(@PathVariable("orderId") String orderId);
 }

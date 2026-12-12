@@ -10,6 +10,7 @@ import com.quickcommerce.order.dto.responsetDto.ReserveLine;
 import com.quickcommerce.order.exception.InsufficientStockException;
 import com.quickcommerce.order.exception.InventoryUnavailableException;
 import com.quickcommerce.order.exception.ProductNotFoundException;
+import com.quickcommerce.order.exception.StockNoLongerHeldException;
 import com.quickcommerce.order.model.OrderItem;
 import feign.FeignException;
 import feign.Request;
@@ -88,5 +89,37 @@ class InventoryGatewayTest {
         when(client.release(anyString())).thenThrow(new FeignException.InternalServerError("boom", request(), null, Map.of()));
 
         assertThrows(InventoryUnavailableException.class, () -> gateway.release("o-1"));
+    }
+
+    @Test
+    void confirmAsksInventoryToConfirmTheReservation() {
+        when(client.confirm("o-1")).thenReturn(new ReservationInfo("o-1", "CONFIRMED",
+                Instant.parse("2026-12-12T10:10:00Z"), List.of()));
+
+        gateway.confirm("o-1");
+
+        verify(client).confirm("o-1");
+    }
+
+    @Test
+    void aReservationThatIsNoLongerActiveBecomesStockNoLongerHeld() {
+        when(client.confirm(anyString())).thenThrow(new FeignException.Conflict("conflict", request(), null, Map.of()));
+
+        assertThrows(StockNoLongerHeldException.class, () -> gateway.confirm("o-1"));
+    }
+
+    @Test
+    void aMissingReservationBecomesStockNoLongerHeld() {
+        when(client.confirm(anyString())).thenThrow(new FeignException.NotFound("nf", request(), null, Map.of()));
+
+        assertThrows(StockNoLongerHeldException.class, () -> gateway.confirm("o-1"));
+    }
+
+    @Test
+    void anyOtherConfirmFailureBecomesInventoryUnavailable() {
+        when(client.confirm(anyString()))
+                .thenThrow(new FeignException.InternalServerError("boom", request(), null, Map.of()));
+
+        assertThrows(InventoryUnavailableException.class, () -> gateway.confirm("o-1"));
     }
 }
