@@ -13,6 +13,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
         "spring.datasource.password=",
         "spring.flyway.enabled=false",
         "spring.jpa.hibernate.ddl-auto=none",
+        "spring.kafka.listener.auto-startup=false",
         "app.cart.ttl-days=7",
         "app.cart.max-quantity-per-item=20",
         "app.cart.max-items=50",
